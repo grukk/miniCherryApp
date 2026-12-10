@@ -313,6 +313,13 @@ body{
   .cell .sym .symImg{width:calc(var(--cell)*.78);height:calc(var(--cell)*.78)}
   /* Mini App: рычаг убран — всё управление в большой зоне большого пальца внизу */
   #leverCol{display:none}
+  /* Порядок снизу вверх: барабаны → блок SPIN/TURBO (и ставка с авто) →
+     баланс/ставка/выигрыш + иконки звука/инфо/статистики */
+  .cabinet{display:flex;flex-direction:column}
+  .stage{order:1}
+  .controls{order:2;margin-top:12px}
+  .hud{order:3;margin-top:12px}
+  .footer{order:5}
   /* HUD: баланс / общая ставка / последний выигрыш — одной строкой; иконки — второй строкой по центру */
   .hud{gap:6px}
   .hud .box{flex:1 1 0;min-width:0;padding:6px 4px}
