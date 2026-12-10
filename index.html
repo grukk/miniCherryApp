@@ -182,6 +182,7 @@ body{
 
 /* ===== Панель управления ===== */
 .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;margin-top:16px;width:100%}
+.ctrlBreak{display:none} /* перенос строки на мобильном: чипы авто → TURBO+SPIN */
 .betCtl{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#2a1440,#1d0d2e);
   border:1px solid rgba(245,197,66,.35);border-radius:14px;padding:8px 12px}
 .betCtl button{width:38px;height:38px;border-radius:10px;border:none;background:var(--gold);color:var(--ink);
@@ -310,14 +311,27 @@ body{
   .reels-wrap{width:100%;flex:none}
   .reels{width:100%;box-sizing:border-box;gap:8px;padding:10px}
   .cell .sym .symImg{width:calc(var(--cell)*.78);height:calc(var(--cell)*.78)}
-  .leverCol{flex-direction:row;min-width:0;width:100%;justify-content:center}
-  .leverBase{width:60%;height:14px;min-height:0}
-  .leverArm{left:0;top:50%;width:110px;height:14px;transform-origin:left center;transform:translateY(-50%)}
-  .leverArm.drag{transform:translateY(-50%)}
-  .leverKnob{left:auto;right:-26px;bottom:50%;transform:translateY(50%)}
-  .leverCol.idle .leverArm{animation:wobbleH 3.5s ease-in-out infinite}
-  @keyframes wobbleH{0%,100%{transform:translateY(-50%) rotate(0)}50%{transform:translateY(-50%) rotate(-3deg)}}
-  .spinBtn{width:104px;height:104px}
+  /* Mini App: рычаг убран — всё управление в большой зоне большого пальца внизу */
+  #leverCol{display:none}
+  /* HUD: баланс / общая ставка / последний выигрыш — одной строкой; иконки — второй строкой по центру */
+  .hud{gap:6px}
+  .hud .box{flex:1 1 0;min-width:0;padding:6px 4px}
+  .hud .box .k{font-size:9px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .box .v{font-size:15px}
+  .hud .iconbtns{flex:1 0 100%;justify-content:center;order:9}
+  /* Панель управления: строка 1 — ставка слева и чипы авто справа;
+     строка 2 — TURBO и SPIN у правого края (SPIN в зоне большого пальца) */
+  .controls{flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px}
+  .betCtl{order:1;margin-right:auto;padding:4px 6px;gap:4px}
+  .betCtl button{width:28px;height:28px;font-size:15px}
+  .betVal{min-width:30px;font-size:16px}
+  .betCtl .maxbet{padding:0 6px;font-size:10px}
+  .autoCtl{display:contents}            /* чипы и TURBO/СТОП становятся прямыми детьми .controls */
+  .autoCtl .row:first-child{order:2}
+  .ctrlBreak{display:block;order:3;flex-basis:100%;height:0;margin:0;padding:0;border:0}
+  .autoCtl .row:last-child{order:4;justify-content:flex-end}
+  .spinBtn{order:5;width:104px;height:104px}
+  .chip{padding:3px 7px;font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.001s!important;animation-iteration-count:1!important}
@@ -373,6 +387,7 @@ body{
         <button class="maxbet" id="maxBet">MAX</button>
       </div>
       <button class="spinBtn" id="spinBtn">SPIN</button>
+      <div class="ctrlBreak" aria-hidden="true"></div><!-- принудительный перенос строки только на мобильном -->
       <div class="autoCtl">
         <div class="row">
           <button class="chip" data-auto="10">10</button>
@@ -1643,7 +1658,11 @@ function init(){
   staged.forEach((n,i)=>setTimeout(()=>n.classList.add("in"),80+i*120));
   // подсказка первого запуска
   if(!S.firstRunDone){
-    setTimeout(()=>{ el.firstHint.classList.add("show"); },1300);
+    setTimeout(()=>{
+      // на мобильном рычаг скрыт — подсказка не упоминает его
+      if(window.matchMedia && matchMedia("(max-width:720px)").matches) el.firstHint.textContent="Нажми SPIN, чтобы начать";
+      el.firstHint.classList.add("show");
+    },1300);
     const hide=()=>{ el.firstHint.classList.remove("show"); S.firstRunDone=true; save();
       el.spinBtn.removeEventListener("click",hide); el.leverArm.removeEventListener("mousedown",hide); window.removeEventListener("keydown",hide); };
     el.spinBtn.addEventListener("click",hide);
