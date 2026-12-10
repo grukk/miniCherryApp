@@ -748,10 +748,25 @@ function measure(){
 /* ================= ЧАСТИЦЫ (Canvas 2D, пул объектов, §6) ================= */
 const FX = {
   canvas:null, ctx:null, w:0, h:0, dpr:1, pool:[], active:[],
+  cap:1100,          // адаптивный лимит живых частиц (см. loop: 120 fps budget)
+  coinSprite:null,   // монета прорендерена один раз — drawImage вместо градиента на каждую частицу каждый кадр
   init(){
     this.canvas=document.getElementById("fxCanvas"); this.ctx=this.canvas.getContext("2d");
     this.resize();
+    this.makeCoinSprite();
     for(let i=0;i<900;i++) this.pool.push(this.make());
+  },
+  makeCoinSprite(){
+    const R=64, s=document.createElement("canvas"); s.width=s.height=R*2;
+    const c=s.getContext("2d");
+    const grd=c.createRadialGradient(R*0.7,R*0.7,R*0.2,R,R,R);
+    grd.addColorStop(0,"#fff3c4"); grd.addColorStop(0.5,"#f5c542"); grd.addColorStop(1,"#8a6a1c");
+    c.fillStyle=grd; c.beginPath(); c.arc(R,R,R,0,6.28); c.fill();
+    c.strokeStyle="#8a6a1c"; c.lineWidth=3; c.stroke();
+    c.save(); c.translate(R*0.65,R*0.65); c.rotate(-0.6);
+    c.fillStyle="rgba(255,255,255,.75)";
+    c.beginPath(); c.ellipse(0,0,R*0.28,R*0.16,0,0,6.28); c.fill(); c.restore();
+    this.coinSprite=s;
   },
   make(){ return {alive:false,type:"coin",x:0,y:0,vx:0,vy:0,rot:0,vr:0,size:0,color:"#f5c542",life:0,maxLife:1,gravity:0,gloss:0}; },
   get(){ return this.pool.pop() || this.make(); },
@@ -765,7 +780,7 @@ const FX = {
   },
   clear(){ for(const p of this.active) this.free(p); this.active.length=0; },
   spawn(type,opts){
-    if(this.active.length>1100) return null;
+    if(this.active.length>this.cap) return null;
     const p=this.get();
     p.alive=true; p.type=type;
     Object.assign(p,{x:0,y:0,vx:0,vy:0,rot:0,vr:0,size:8,color:"#f5c542",life:0,maxLife:2,gravity:900,gloss:0},opts);
@@ -842,14 +857,9 @@ const FX = {
       const alpha=clamp(1-(p.life/p.maxLife),0,1);
       g.save(); g.globalAlpha=alpha; g.translate(p.x,p.y); g.rotate(p.rot);
       if(p.type==="coin"){
-        const sq=Math.abs(Math.cos(p.rot*2)); // «переворот» монеты
-        g.scale(1,0.4+0.6*sq);
-        const grd=g.createRadialGradient(-p.size*0.3,-p.size*0.3,p.size*0.2,0,0,p.size);
-        grd.addColorStop(0,"#fff3c4"); grd.addColorStop(0.5,"#f5c542"); grd.addColorStop(1,"#8a6a1c");
-        g.fillStyle=grd; g.beginPath(); g.arc(0,0,p.size,0,6.28); g.fill();
-        g.strokeStyle="#8a6a1c"; g.lineWidth=1.5; g.stroke();
-        g.fillStyle="rgba(255,255,255,"+(0.5+0.5*p.gloss)+")";
-        g.beginPath(); g.ellipse(-p.size*0.35,-p.size*0.35,p.size*0.28,p.size*0.16,-0.6,0,6.28); g.fill();
+        // «переворот» монеты — один drawImage вместо градиента+arc+stroke+ellipse (бюджет 120 fps)
+        const k=0.4+0.6*Math.abs(Math.cos(p.rot*2));
+        g.drawImage(this.coinSprite,-p.size,-p.size*k,p.size*2,p.size*2*k);
       } else if(p.type==="conf"){
         g.fillStyle=p.color; g.fillRect(-p.size/2,-p.size/3,p.size,p.size*0.66);
       } else { // spark
@@ -1562,15 +1572,26 @@ window.simulate=function(n){
   return {rtp:+rtp,jackpots:jp,n};
 };
 
-/* ---------- главный цикл rAF (§2) ---------- */
+/* ---------- главный цикл rAF (§2) ----------
+   rAF синхронизирован с дисплеем: на 120-герцовом экране отрисовка идёт в 120 fps,
+   на 60-герцовом — в 60. Вся физика привязана к dt, поэтому анимации одинаково
+   плавны на любой частоте. Бюджет кадра 120 fps ≈ 8.3 мс — следим за ним и при
+   нехватке производительности снижаем число живых частиц (адаптивный FX.cap). */
 let rafId=null, running=true;
+let emaFrame=16.7, bestFrame=16.7;   // скользящее время кадра и лучший кадр (эталон частоты экрана)
 function loop(now){
   rafId=requestAnimationFrame(loop);
   if(!running) { lastFrame=now; return; }
-  const dt=Math.min(0.05,(now-lastFrame)/1000); lastFrame=now;
+  const raw=now-lastFrame;
+  const dt=Math.min(0.05,raw/1000); lastFrame=now;
   // FPS
   fpsAcc+=dt; fpsCount++;
   if(fpsAcc>=0.5){ fpsShown=Math.round(fpsCount/fpsAcc); fpsAcc=0; fpsCount=0; if(el.devPanel.classList.contains("open")) el.fpsVal.textContent="· "+fpsShown+" fps"; }
+  // Адаптивное качество: если кадры дороже эталона экрана — режем частицы, потом возвращаем
+  emaFrame+=(raw-emaFrame)*0.05;
+  bestFrame = raw<bestFrame ? raw : bestFrame+(raw-bestFrame)*0.0008;
+  if(emaFrame>Math.max(11,bestFrame*1.6) && FX.cap>250) FX.cap=Math.max(250,FX.cap-20);
+  else if(emaFrame<Math.max(8,bestFrame*1.2) && FX.cap<1100) FX.cap=Math.min(1100,FX.cap+5);
   if(phase===Phase.SPINNING) updateSpin(now);
   if(phase===Phase.CELEBRATING) updateCelebration(now);
   FX.update(dt);
@@ -1677,7 +1698,11 @@ function init(){
     window.addEventListener("keydown",hide);
   }
   // lights + parallax в цикле
-  (function extra(){ requestAnimationFrame(extra); animateLights(performance.now());
+  // лампы меняют узор раз в 120 мс — дёргаем DOM не каждый кадр, а по смене узора
+  // (экономия основного потока для 120 fps)
+  let lightStep=-1;
+  (function extra(){ requestAnimationFrame(extra); const n=performance.now();
+    const s=Math.floor(n/120); if(s!==lightStep){ lightStep=s; animateLights(n); }
     el.cabinet.style.transform="translate("+parallax.x+"px,"+parallax.y+"px)";
   })();
   loop(performance.now());
