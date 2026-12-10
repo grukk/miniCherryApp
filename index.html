@@ -123,6 +123,15 @@ body{
 .reel.blur .strip{filter:blur(2px)}
 .reel.blur .cell .sym{transform:scaleY(1.12)}
 
+/* SVG-иконки символов: не зависят от emoji-шрифта системы (в WebView Mini App
+   цветные эмодзи могут отсутствовать → иконки рендерились бы чёрными). AGENTS.md §2: эмодзи или инлайн-SVG */
+.symImg{display:inline-block;vertical-align:middle;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.cell .sym .symImg{width:calc(var(--cell)*.62);height:calc(var(--cell)*.62)}
+.paytable td.sym .symImg{width:26px;height:26px;margin:0 1px}
+.history .h .sy{display:flex;align-items:center;gap:1px}
+.history .h .sy .symImg{width:17px;height:17px}
+.v .symImg,.val .symImg,.amount .symImg,button .symImg{width:1em;height:1em}
+
 /* линии поверх барабанов */
 #winlineSvg{position:absolute;inset:12px;pointer-events:none;z-index:5}
 #winlineSvg polyline{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;
@@ -441,6 +450,23 @@ const SYMBOLS = {
   SV:{emoji:"7️⃣",name:"Семёрка",weight:5,pay3:265},
   WD:{emoji:"🃏",name:"WILD",weight:2,pay3:92},
 };
+
+/* Инлайн-SVG символы и монета (визуально эквивалентны эмодзи §2/§7).
+   Причина: в некоторых WebView (Telegram Mini App на Android) нет цветного
+   emoji-шрифта — эмодзи рендерились чёрными/пустыми. SVG рендерит любой движок. */
+const SYM_SVG={
+CH:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M30 10c-1 9-9 13-13 21M33 10c3 8 11 12 13 19" stroke="#43a047" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="10" rx="8" ry="4" fill="#66bb6a" transform="rotate(-24 22 10)"/><circle cx="19" cy="45" r="11" fill="#e53935"/><circle cx="45" cy="43" r="11" fill="#c62828"/><circle cx="15" cy="41" r="3" fill="#ff8a80"/><circle cx="41" cy="39" r="3" fill="#ef9a9a"/></svg>',
+LE:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><ellipse cx="31" cy="36" rx="21" ry="15" fill="#fdd835" transform="rotate(-14 31 36)"/><ellipse cx="24" cy="31" rx="7" ry="4" fill="#fff9c4" transform="rotate(-14 24 31)"/><path d="M50 20l7-7" stroke="#9e9d24" stroke-width="4" stroke-linecap="round"/></svg>',
+BE:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="27" y="5" width="10" height="7" rx="3.5" fill="#c79a2e"/><path d="M32 10c-9 0-15 7-15 17v9l-5 9h40l-5-9v-9c0-10-6-17-15-17z" fill="#f5c542"/><path d="M23 24c1-5 4-8 7-9" stroke="#fff3c4" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="32" cy="51" r="5" fill="#c79a2e"/></svg>',
+ST:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 5l8 16.5L58 24 45 36.5 48 55 32 46.5 16 55l3-18.5L6 24l18-2.5z" fill="#f5c542" stroke="#c79a2e" stroke-width="2" stroke-linejoin="round"/></svg>',
+DI:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M15 9h34l9 15-26 34L6 24z" fill="#2ee6d6" stroke="#0e8f85" stroke-width="2" stroke-linejoin="round"/><path d="M6 24h52M23 9l-7 15 16 34 16-34-7-15M23 9l9 15 9-15" stroke="#0e8f85" stroke-width="2" fill="none" opacity=".65"/><path d="M19 14l-6 9" stroke="#d9fffb" stroke-width="3" stroke-linecap="round"/></svg>',
+SV:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M13 10h38v11L33 55H17l19-33H13z" fill="#ff2e88" stroke="#ffd1e6" stroke-width="2" stroke-linejoin="round"/><path d="M18 15h24" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>',
+WD:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="9" y="5" width="46" height="54" rx="7" fill="#ff2e88" stroke="#ffd1e6" stroke-width="2"/><path d="M32 14l3.7 7.6 8.3 1-6 5.9 1.5 8.3-7.5-4-7.5 4 1.5-8.3-6-5.9 8.3-1z" fill="#f5c542"/><text x="32" y="53" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">WILD</text></svg>'
+};
+const COIN_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#f5c542" stroke="#b8860b" stroke-width="3"/><circle cx="32" cy="32" r="19" fill="none" stroke="#b8860b" stroke-width="2.5" opacity=".6"/><ellipse cx="23" cy="21" rx="8" ry="5" fill="#fff3c4" opacity=".8" transform="rotate(-25 23 21)"/></svg>';
+const svgURI=s=>"data:image/svg+xml;utf8,"+encodeURIComponent(s);
+const symImg=k=>'<img class="symImg" src="'+svgURI(SYM_SVG[k])+'" alt="'+SYMBOLS[k].name+'" draggable="false">';
+const coinImg='<img class="symImg coin" src="'+svgURI(COIN_SVG)+'" alt="монеты" draggable="false">';
 const SYM_KEYS = Object.keys(SYMBOLS);
 const LINES = [ // 3 горизонтали + 2 диагонали; координаты [row,col]
   [[0,0],[0,1],[0,2]],
@@ -816,7 +842,7 @@ function buildStrip(reelIdx,resultSyms){
   for(const s of seq){
     const cell=document.createElement("div");
     cell.className="cell";
-    cell.innerHTML='<span class="sym">'+SYMBOLS[s].emoji+"</span>";
+    cell.innerHTML='<span class="sym">'+symImg(s)+"</span>";
     strip.appendChild(cell);
   }
   return seq.length;
@@ -829,7 +855,7 @@ function renderFinalGrid(grid){
     const strip=stripEls[r];
     const cells=strip.children;
     for(let i=0;i<3;i++){
-      cells[i].querySelector(".sym").textContent=SYMBOLS[grid[r][i]].emoji;
+      cells[i].querySelector(".sym").innerHTML=symImg(grid[r][i]);
     }
     setStripOffset(r,0);
     stripEls[r].classList.remove("blur");
@@ -930,6 +956,7 @@ function finishSpin(){
   if(pendingWin>0) S.stats.streak++; else S.stats.streak=0;
   S.history.unshift({
     sym:grid.map(row=>row.map(k=>SYMBOLS[k].emoji).join("")).join(" "),
+    keys:[].concat(...grid),   // ключи символов для SVG-рендера истории (старые сейвы без keys → fallback на текст)
     bet:BET_STEPS[S.betIdx], delta:pendingWin - spin.totalBet
   });
   S.history=S.history.slice(0,10);
@@ -1119,9 +1146,9 @@ function animateJackpotDrain(){
   function step(){
     const p=clamp((performance.now()-t0)/dur,0,1);
     S.jackpot=Math.round(from*(1-easeOutCubic(p)));
-    el.jackpotVal.textContent=fmt(S.jackpot)+" 🪙";
+    el.jackpotVal.innerHTML=fmt(S.jackpot)+" "+coinImg;
     if(p<1 && phase===Phase.CELEBRATING) requestAnimationFrame(step);
-    else { S.jackpot=JACKPOT_START; el.jackpotVal.textContent=fmt(S.jackpot)+" 🪙"; save(); }
+    else { S.jackpot=JACKPOT_START; el.jackpotVal.innerHTML=fmt(S.jackpot)+" "+coinImg; save(); }
   }
   step();
 }
@@ -1152,10 +1179,10 @@ function updateWinCount(progress){
   const p=clamp(progress,0,1);
   // ускоряющийся темп: применяем easeOutCubic к прогрессу отображения
   const val=Math.round(countState.to*easeOutCubic(p));
-  el.winAmount.textContent=fmt(val)+" 🪙";
+  el.winAmount.innerHTML=fmt(val)+" "+coinImg;
   const now=performance.now();
   if(now-countState.lastTick>60 && val<countState.to){ countState.lastTick=now; Audio_.countTick(); }
-  if(p>=1){ countState.active=false; el.winAmount.textContent=fmt(countState.to)+" 🪙"; }
+  if(p>=1){ countState.active=false; el.winAmount.innerHTML=fmt(countState.to)+" "+coinImg; }
 }
 function skipWin(){
   // скип: сумма доначисляется мгновенно и полностью
@@ -1200,7 +1227,7 @@ function updateHUD(flash,dir){
   const totalBet=BET_STEPS[S.betIdx]*5;
   el.betVal2.textContent=fmt(BET_STEPS[S.betIdx]);
   el.totBetVal.textContent=fmt(totalBet);
-  el.jackpotVal.textContent=fmt(S.jackpot)+" 🪙";
+  el.jackpotVal.innerHTML=fmt(S.jackpot)+" "+coinImg;
   if(flash && dir){
     el.balBox.classList.remove("flash-up","flash-down");
     void el.balBox.offsetWidth;
@@ -1221,7 +1248,7 @@ function animateBalance(target){
   function step(){
     const p=clamp((performance.now()-t0)/dur,0,1);
     balDisplay=Math.round(from+(target-from)*easeOutCubic(p));
-    el.balVal.textContent=fmt(balDisplay)+" 🪙";
+    el.balVal.innerHTML=fmt(balDisplay)+" "+coinImg;
     if(p<1) balAnim=requestAnimationFrame(step); else { balDisplay=target; balAnim=null; }
   }
   step();
@@ -1262,7 +1289,7 @@ function updateCashUI(){
   const now=Date.now();
   const ready=now>=S.bonusReadyAt;
   el.cashBtn.disabled=!ready;
-  if(ready){ el.cashBtn.textContent="Забрать бонус +500 🪙"; el.cashTimer.textContent=""; }
+  if(ready){ el.cashBtn.innerHTML="Забрать бонус +500 "+coinImg; el.cashTimer.textContent=""; }
   else {
     const left=Math.ceil((S.bonusReadyAt-now)/1000);
     el.cashBtn.textContent="Касса закрывается…";
@@ -1387,11 +1414,11 @@ function buildPaytable(){
   for(const k of order){
     const s=SYMBOLS[k];
     const extra=k==="SV"?" + джекпот":"";
-    html+='<tr><td class="sym">'+s.emoji+'</td><td class="mult">×'+s.pay3+extra+"</td></tr>";
+    html+='<tr><td class="sym">'+symImg(k)+'</td><td class="mult">×'+s.pay3+extra+"</td></tr>";
   }
-  html+='<tr><td class="sym">🃏🃏🃏</td><td class="mult">как 💎 (×'+SYMBOLS.DI.pay3+")</td></tr>";
-  html+='<tr><td class="sym">🍒🍒</td><td class="mult">×1 (слева направо)</td></tr>';
-  html+='<tr><td class="sym">🃏</td><td class="mult">WILD — заменяет любой символ</td></tr>';
+  html+='<tr><td class="sym">'+symImg("WD")+symImg("WD")+symImg("WD")+'</td><td class="mult">как '+symImg("DI")+' (×'+SYMBOLS.DI.pay3+")</td></tr>";
+  html+='<tr><td class="sym">'+symImg("CH")+symImg("CH")+'</td><td class="mult">×1 (слева направо)</td></tr>';
+  html+='<tr><td class="sym">'+symImg("WD")+'</td><td class="mult">WILD — заменяет любой символ</td></tr>';
   el.payTable.innerHTML=html;
   // схемы линий
   el.lineSchemes.innerHTML="";
@@ -1411,12 +1438,12 @@ function buildStats(){
   const st=S.stats;
   el.statGrid.innerHTML=[
     ["Всего спинов",fmt(st.spins)],
-    ["Суммарный выигрыш",fmt(st.won)+" 🪙"],
-    ["Лучший выигрыш",fmt(st.best)+" 🪙"],
+    ["Суммарный выигрыш",fmt(st.won)+" "+coinImg],
+    ["Лучший выигрыш",fmt(st.best)+" "+coinImg],
     ["Серия побед",st.streak],
   ].map(([k,v])=>'<div class="s"><div class="k">'+k+'</div><div class="v">'+v+"</div></div>").join("");
   el.historyList.innerHTML = S.history.length? S.history.map(h=>
-    '<div class="h"><span class="sy">'+h.sym+'</span><span>ставка '+h.bet+'</span><span class="d '+(h.delta>=0?"pos":"neg")+'">'+(h.delta>=0?"+":"")+fmt(h.delta)+" 🪙</span></div>"
+    '<div class="h"><span class="sy">'+(h.keys?h.keys.map(k=>symImg(k)).join(""):(h.sym||""))+'</span><span>ставка '+h.bet+'</span><span class="d '+(h.delta>=0?"pos":"neg")+'">'+(h.delta>=0?"+":"")+fmt(h.delta)+" "+coinImg+"</span></div>"
   ).join("") : '<div style="color:var(--muted);font-size:13px">Пока пусто — сделай первый спин!</div>';
 }
 
