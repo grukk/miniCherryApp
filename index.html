@@ -272,6 +272,7 @@ body{
 
 /* ===== Касса (банкротство) ===== */
 #cashOverlay .modal{text-align:center}
+#cashOverlay.closed h2{color:var(--danger)}
 #cashOverlay .big{font-size:40px;margin:6px 0}
 .cashBtn{margin-top:14px;padding:14px 26px;font-size:18px;font-weight:900;border:none;border-radius:14px;cursor:pointer;
   background:linear-gradient(180deg,var(--success),#5fbf1f);color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.4)}
@@ -437,8 +438,8 @@ body{
 
 <div class="overlay" id="cashOverlay"><div class="modal">
   <div class="big"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="17" rx="7" ry="3"/><path d="M5 17v-2.5c0-1.66 3.13-3 7-3s7 1.34 7 3V17"/><ellipse cx="12" cy="12" rx="7" ry="3"/><path d="M5 12V9.5C5 7.84 8.13 6.5 12 6.5s7 1.34 7 3V12"/><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M10.2 5.8h3.6M12 4.6v2.4" stroke-width="1.6"/></svg></div>
-  <h2>Касса</h2>
-  <p style="color:var(--muted)">Монеты кончились? Касса открыта — забери бонус <b style="color:var(--gold)">+500 🪙</b>.</p>
+  <h2 id="cashTitle">Касса</h2>
+  <p id="cashText" style="color:var(--muted)">Монеты кончились? Касса открыта — забери бонус <b style="color:var(--gold)">+500 🪙</b>.</p>
   <button class="cashBtn" id="cashBtn">Забрать бонус</button>
   <div class="cashTimer" id="cashTimer"></div>
 </div></div>
@@ -733,7 +734,7 @@ const el = {
   winCanvas:$("winCanvas"), fxCanvas:$("fxCanvas"),
   infoOverlay:$("infoOverlay"), statsOverlay:$("statsOverlay"), cashOverlay:$("cashOverlay"),
   payTable:$("payTable"), lineSchemes:$("lineSchemes"), statGrid:$("statGrid"), historyList:$("historyList"),
-  cashBtn:$("cashBtn"), cashTimer:$("cashTimer"),
+  cashBtn:$("cashBtn"), cashTimer:$("cashTimer"), cashTitle:$("cashTitle"), cashText:$("cashText"),
   firstHint:$("firstHint"), devPanel:$("devPanel"), devLog:$("devLog"), fpsVal:$("fpsVal"),
   turboBtn:$("turboBtn"), autoStopBtn:$("autoStopBtn"),
 };
@@ -1328,11 +1329,19 @@ function openCash(){
 function updateCashUI(){
   const now=Date.now();
   const ready=now>=S.bonusReadyAt;
+  // два состояния поп-апа: касса открыта (бонус доступен) / касса закрыта (кулдаун, с таймером)
+  el.cashOverlay.classList.toggle("closed",!ready);
   el.cashBtn.disabled=!ready;
-  if(ready){ el.cashBtn.innerHTML="Забрать бонус +500 "+coinImg; el.cashTimer.textContent=""; }
-  else {
-    const left=Math.ceil((S.bonusReadyAt-now)/1000);
-    el.cashBtn.textContent="Касса закрывается…";
+  if(ready){
+    el.cashTitle.textContent="Касса";
+    el.cashText.innerHTML="Монеты кончились? Касса открыта — забери бонус <b style=\"color:var(--gold)\">+500 "+coinImg+"</b>.";
+    el.cashBtn.innerHTML="Забрать бонус +500 "+coinImg;
+    el.cashTimer.textContent="";
+  } else {
+    const left=Math.max(0,Math.ceil((S.bonusReadyAt-now)/1000));
+    el.cashTitle.textContent="Касса закрыта";
+    el.cashText.innerHTML="Бонус уже получен. Касса откроется снова через <b style=\"color:var(--gold)\">"+left+" с</b> — загляните чуть позже.";
+    el.cashBtn.textContent="⌛ Касса закрыта";
     el.cashTimer.textContent="Следующий бонус через "+left+" с";
   }
 }
